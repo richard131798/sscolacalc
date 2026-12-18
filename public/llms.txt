@@ -1,0 +1,20 @@
+# SS COLA Calc
+
+> 2026 & 2027 Social Security COLA + Medicare Part B Net Take-Home Calculator
+
+## Key Pages
+- [Home & Calculator](https://sscolacalc.com/): Interactive 2026 & 2027 COLA, Medicare Part B, IRMAA, Hold Harmless, and federal taxability calculator
+- [Benefit Tiers ($1,000–$4,800/mo)](https://sscolacalc.com/benefits/): Exact monthly & annual net COLA tables for 20 monthly Social Security benefit levels
+- [COLA & Medicare Guides](https://sscolacalc.com/guides/): Deep-dive guides on CPI-W COLA math, Medicare Part B deductions, Hold Harmless protection, IRMAA cliffs, and provisional income taxation
+- [About & Methodology](https://sscolacalc.com/about/): Transparent SSA CPI-W formula, Hold Harmless Rule whitepaper, Data Honesty Policy, and official disclaimers
+- [Privacy](https://sscolacalc.com/privacy/): Privacy and cookie policy
+- [Terms](https://sscolacalc.com/terms/): Terms of service
+- [Disclosure & Policy](https://sscolacalc.com/refund/): Affiliate disclosure and editorial policy
+
+## Agentic & MCP Discovery
+- [AI Catalog (ARD 1.0)](https://sscolacalc.com/.well-known/ai-catalog.json): Machine-readable catalog of read-only MCP resources
+- [MCP Server Card](https://sscolacalc.com/mcp/server-card): Tool schemas (`calculate_cola_net`, `lookup_benefit_tier`, `check_irmaa_bracket`) and Streamable HTTP transport metadata
+- [Read-Only MCP Endpoint](https://sscolacalc.com/mcp): JSON-RPC 2.0 Streamable HTTP endpoint (`tools/list`, `tools/call`)
+
+## Contact
+- Email: cola@sscolacalc.com

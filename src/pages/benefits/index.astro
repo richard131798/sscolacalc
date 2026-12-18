@@ -1,0 +1,138 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PartnerStrip from '../../components/PartnerStrip.astro';
+import { SITE } from '../../config/site';
+import { BENEFIT_TIERS, COLA_CONSTANTS, computeColaBreakdown } from '../../data/cola';
+
+const rows = BENEFIT_TIERS.map((tier) => {
+  const c2026 = computeColaBreakdown({
+    monthlyBenefit: tier.amount,
+    colaPct: COLA_CONSTANTS.cola2026Official,
+    partBMode: '2026_standard',
+    irmaaTier: 0,
+    filingStatus: 'single',
+    otherIncome: 15000,
+  });
+  const c2027 = computeColaBreakdown({
+    monthlyBenefit: c2026.newGrossMonthly,
+    colaPct: COLA_CONSTANTS.cola2027Projection,
+    partBMode: '2026_standard',
+    irmaaTier: 0,
+    filingStatus: 'single',
+    otherIncome: 15000,
+  });
+  return { tier, c2026, c2027 };
+});
+
+const collectionLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Social Security COLA Benefit Tiers ($1,000–$4,800/mo)',
+  url: `${SITE.url}/benefits/`,
+  description:
+    'Compare 2026 official 2.8% COLA and 2027 2.6% projection net take-home checks after Medicare Part B across 20 monthly Social Security benefit levels.',
+};
+
+const itemListLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  itemListElement: BENEFIT_TIERS.map((t, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: `${t.label} Social Security COLA Breakdown`,
+    url: `${SITE.url}/benefits/${t.slug}/`,
+  })),
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Benefit Tiers', item: `${SITE.url}/benefits/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="Social Security COLA by Benefit Tier | SS COLA Calc"
+  description="Exact 2026 (2.8%) and 2027 (2.6% est.) Social Security COLA net take-home tables after Medicare Part B for monthly checks from $1,000 to $4,800."
+  jsonLd={[collectionLd, itemListLd, breadcrumbLd]}
+>
+  <section class="py-8 sm:py-12" style="background:var(--canvas-soft)">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-4">
+      <nav aria-label="Breadcrumb" class="text-xs font-semibold flex items-center gap-2" style="color:var(--muted)">
+        <a href="/" class="hover:underline">Home</a>
+        <span>/</span>
+        <span style="color:var(--ink)">Benefit Tiers</span>
+      </nav>
+      <h1 class="wise-display text-3xl sm:text-5xl" style="color:var(--ink)">
+        2026 &amp; 2027 COLA by Monthly Benefit
+      </h1>
+      <p class="text-sm sm:text-base max-w-3xl leading-relaxed" style="color:var(--muted)">
+        Standard Medicare Part B ($202.90/mo vs. $185.00/mo prior baseline) is a flat $17.90/month increase. That means retirees with smaller checks keep a smaller percentage of their COLA raise than maximum-bracket claimants. Pick your monthly check below for exact tax-cliff and 5-year math.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-10">
+    <div class="ui-card p-4 sm:p-6 overflow-x-auto">
+      <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[740px]">
+        <thead>
+          <tr class="border-b font-mono text-[11px] uppercase tracking-wider" style="border-color:var(--border);color:var(--muted)">
+            <th class="py-3 pr-3">Current Gross</th>
+            <th class="py-3 pr-3">2026 Gross (+2.8%)</th>
+            <th class="py-3 pr-3">Part B Jump</th>
+            <th class="py-3 pr-3">Net Monthly Gain</th>
+            <th class="py-3 pr-3">% of Raise Kept</th>
+            <th class="py-3 pr-3">2027 Est. (2.6%)</th>
+            <th class="py-3 text-right">Breakdown</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y" style="border-color:var(--border)">
+          {rows.map(({ tier, c2026, c2027 }) => (
+            <tr class="hover:opacity-90">
+              <td class="py-3.5 pr-3 font-mono font-black" style="color:var(--ink)">
+                ${tier.amount.toLocaleString()}/mo
+              </td>
+              <td class="py-3.5 pr-3 font-mono">
+                ${c2026.newGrossMonthly.toFixed(2)} <span class="text-xs" style="color:var(--muted)">(+${c2026.grossIncreaseMonthly.toFixed(2)})</span>
+              </td>
+              <td class="py-3.5 pr-3 font-mono" style="color:var(--warning-deep)">
+                &minus;$17.90/mo
+              </td>
+              <td class="py-3.5 pr-3 font-mono font-extrabold" style="color:var(--positive-deep)">
+                +${c2026.netMonthlyGain.toFixed(2)}/mo
+              </td>
+              <td class="py-3.5 pr-3">
+                <span class="rounded-full px-2.5 py-0.5 font-mono text-xs font-bold" style="background:var(--accent-pale);color:var(--ink-deep)">
+                  {c2026.percentOfRaiseKept}%
+                </span>
+              </td>
+              <td class="py-3.5 pr-3 font-mono" style="color:var(--muted)">
+                ${c2027.newGrossMonthly.toFixed(2)}/mo
+              </td>
+              <td class="py-3.5 text-right whitespace-nowrap space-x-2">
+                <a href={`/benefits/${tier.slug}/`} class="ui-btn-primary inline-block px-3.5 py-1.5 text-xs">
+                  Details →
+                </a>
+                <a
+                  href={`/?benefit=${tier.amount}&cola=2.8&partb=2026_standard#calculator`}
+                  class="ui-btn-secondary inline-block px-3 py-1.5 text-xs"
+                >
+                  Open in Calc
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <PartnerStrip
+      heading="Keep More of Your Social Security COLA"
+      slugs={['chapter-medicare', 'fidelity-ira', 'turbotax-retire']}
+      sourceTag="benefits_hub"
+    />
+  </section>
+</BaseLayout>

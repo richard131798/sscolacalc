@@ -1,0 +1,282 @@
+@import "tailwindcss";
+@source "../../node_modules/@mf/core/src/admin";
+@source "../../node_modules/@mf/core/src/legal";
+
+@layer base {
+  :root,
+  [data-theme="light"] {
+    /* Wise Design System Tokens (Light Mode) */
+    --bg: #ffffff;
+    --hero-bg: #ffffff;
+    --canvas-soft: #e8ebe6;
+    --surface: #ffffff;
+    --surface-alt: #f2f5f7;
+    --forest-bg: #163300;
+    --forest-surface: rgba(255, 255, 255, 0.07);
+    --ink: #0e0f0c;
+    --ink-deep: #163300;
+    --muted: #454745;
+    --mute: #6b6e6a;
+    --accent: #9fe870;
+    --accent-active: #cdffad;
+    --accent-neutral: #c5edab;
+    --accent-pale: #e2f6d5;
+    --accent-ink: #163300;
+    --border: #dde2da;
+    --border-strong: #0e0f0c;
+
+    /* Semantic Palette */
+    --positive: #2ead4b;
+    --positive-deep: #054d28;
+    --warning: #ffd11a;
+    --warning-deep: #b86700;
+    --warning-bg: #fff8d6;
+    --warning-content: #4a3b1c;
+    --negative: #d03238;
+    --negative-deep: #a72027;
+    --negative-bg: #fdecec;
+
+    /* Footer surface */
+    --footer-bg: #163300;
+    --footer-ink: #e8ebe6;
+    --footer-muted: #b7c9ad;
+
+    /* Geometry & Typography */
+    --radius: 24px;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Backwards-compatible aliases */
+    --bg-ivory: var(--bg);
+    --bg-paper: var(--surface);
+    --ink-primary: var(--ink);
+    --ink-muted: var(--muted);
+    --accent-sage: var(--accent);
+    --accent-gold: var(--accent);
+    --border-warm: var(--border);
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b1a00;
+    --hero-bg: #0b1a00;
+    --canvas-soft: #111f08;
+    --surface: #142608;
+    --surface-alt: #1b310c;
+    --forest-bg: #0f2400;
+    --forest-surface: rgba(159, 232, 112, 0.08);
+    --ink: #f4f7f2;
+    --ink-deep: #9fe870;
+    --muted: #c2cebc;
+    --mute: #8fa186;
+    --accent: #9fe870;
+    --accent-active: #cdffad;
+    --accent-neutral: #2a471b;
+    --accent-pale: #1c360d;
+    --accent-ink: #0e0f0c;
+    --border: #263f16;
+    --border-strong: #9fe870;
+
+    --positive: #4ade80;
+    --positive-deep: #9fe870;
+    --warning: #ffd11a;
+    --warning-deep: #fde047;
+    --warning-bg: #2c2408;
+    --warning-content: #fef08a;
+    --negative: #f87171;
+    --negative-deep: #fca5a5;
+    --negative-bg: #321111;
+
+    --footer-bg: #071200;
+    --footer-ink: #e8ebe6;
+    --footer-muted: #98a890;
+  }
+
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    font-feature-settings: "calt" 1;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+}
+
+.wise-display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 0.96;
+}
+
+.ui-card, .paper-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Wise Signature Floating Converter Box */
+.wise-converter-shell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: 0 24px 56px -20px rgba(22, 51, 0, 0.14), 0 4px 14px -4px rgba(14, 15, 12, 0.06);
+}
+
+[data-theme="dark"] .wise-converter-shell {
+  box-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.65);
+}
+
+.wise-money-box {
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+}
+
+.wise-money-box-result {
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+}
+
+.wise-sage-card {
+  background: var(--canvas-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.wise-dark-card {
+  background: #163300;
+  color: #ffffff;
+  border-radius: var(--radius);
+}
+
+[data-theme="dark"] .wise-dark-card {
+  background: #173005;
+  border: 1px solid #355c18;
+}
+
+.ui-btn-primary {
+  background: var(--accent);
+  color: #163300;
+  border-radius: 9999px;
+  font-weight: 700;
+  transition: background-color 160ms ease, transform 180ms var(--ease-spring);
+}
+
+.ui-btn-primary:hover {
+  background: var(--accent-active);
+}
+
+.ui-btn-secondary {
+  background: var(--surface-alt);
+  color: var(--ink);
+  border-radius: 9999px;
+  font-weight: 600;
+  transition: opacity 160ms ease, transform 180ms var(--ease-spring);
+}
+
+.ui-btn-secondary:hover {
+  opacity: 0.88;
+}
+
+.ui-btn-outline {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 9999px;
+  font-weight: 600;
+  transition: background-color 160ms ease, transform 180ms var(--ease-spring);
+}
+
+.ui-btn-outline:hover {
+  background: var(--surface-alt);
+}
+
+/* Wise Accordion FAQ */
+details.wise-faq summary {
+  list-style: none;
+  cursor: pointer;
+}
+details.wise-faq summary::-webkit-details-marker {
+  display: none;
+}
+details.wise-faq[open] .wise-faq-plus {
+  transform: rotate(45deg);
+}
+
+/* Custom Range Slider (Wise Lime Track) */
+input[type="range"].wise-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--canvas-soft);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].wise-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 3px solid #163300;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(22, 51, 0, 0.25);
+  transition: transform 140ms var(--ease-spring);
+}
+
+input[type="range"].wise-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"].wise-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 3px solid #163300;
+  cursor: pointer;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.spring-press {
+  transition: transform 200ms var(--ease-spring), background-color 160ms ease;
+}
+
+.spring-press:active {
+  transform: scale(0.97);
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+@media print {
+  header, footer, nav, .no-print, button, select, input[type="range"] {
+    display: none !important;
+  }
+  html, body {
+    background: #ffffff !important;
+    color: #0e0f0c !important;
+  }
+}

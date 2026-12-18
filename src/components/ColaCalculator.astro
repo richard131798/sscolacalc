@@ -1,0 +1,853 @@
+---
+import { COLA_CONSTANTS, IRMAA_BRACKETS, computeColaBreakdown } from '../data/cola';
+
+interface Props {
+  initialBenefit?: number;
+  initialCola?: number;
+  compact?: boolean;
+}
+
+const {
+  initialBenefit = COLA_CONSTANTS.defaultBenefit,
+  initialCola = COLA_CONSTANTS.cola2026Official,
+  compact = false,
+} = Astro.props;
+
+const safeInitialBenefit = Math.max(
+  COLA_CONSTANTS.minBenefit,
+  Math.min(COLA_CONSTANTS.maxBenefit, initialBenefit),
+);
+const initialCalc = computeColaBreakdown({
+  monthlyBenefit: safeInitialBenefit,
+  colaPct: initialCola,
+  partBMode: '2026_standard',
+  irmaaTier: 0,
+  filingStatus: 'single',
+  otherIncome: 18000,
+});
+
+const presets = [1200, 1800, 2000, 2800, 3800, 4800];
+---
+
+<!-- Signature Wise Full-Bleed Split Hero Band (100vw, #ffffff light / #0b1a00 dark) -->
+<section
+  id="calculator"
+  data-track-sec="calculator"
+  class="w-full py-8 sm:py-12 lg:py-16"
+  style="background:var(--hero-bg)"
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <!-- LEFT COLUMN (55% / 7 cols): Oversized Wise Display Headline + Trust Checks + Live 5-Year Visual -->
+    <div class="lg:col-span-7 min-w-0 space-y-6">
+      {!compact && (
+        <div class="space-y-4">
+          <div class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold" style="background:var(--accent-pale);color:var(--ink-deep)">
+            <span class="h-2 w-2 rounded-full" style="background:var(--positive)"></span>
+            2026 Official (2.8%) &amp; 2027 Projection Model
+          </div>
+
+          <h1 class="wise-display text-4xl sm:text-6xl lg:text-[64px] uppercase" style="color:var(--ink)">
+            YOUR REAL COLA,<br />AFTER MEDICARE.
+          </h1>
+
+          <p class="text-base sm:text-lg max-w-xl leading-relaxed" style="color:var(--muted)">
+            See your exact monthly Social Security deposit after Medicare Part B ($185.00 → $202.90), IRMAA cliffs, Hold Harmless protection, and IRS taxability.
+          </p>
+
+          <ul class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-semibold pt-1" style="color:var(--ink)">
+            <li class="inline-flex items-center gap-1.5">
+              <span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-black" style="background:var(--accent);color:#163300">✓</span>
+              Official Q3 CPI-W math
+            </li>
+            <li class="inline-flex items-center gap-1.5">
+              <span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-black" style="background:var(--accent);color:#163300">✓</span>
+              Zero login · 100% local
+            </li>
+            <li class="inline-flex items-center gap-1.5">
+              <span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-black" style="background:var(--accent);color:#163300">✓</span>
+              Instant 1200×630 PNG
+            </li>
+          </ul>
+        </div>
+      )}
+
+      <!-- Live Hold Harmless + Federal Taxability Status Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div class="rounded-2xl p-4 space-y-1" style="background:var(--surface-alt)">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color:var(--muted)">Hold Harmless Rule</span>
+            <span id="out-hh-pill" class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold" style="background:var(--accent-pale);color:var(--ink-deep)">
+              Eligible
+            </span>
+          </div>
+          <p id="out-hh-reason" class="text-xs leading-relaxed" style="color:var(--muted)">
+            {initialCalc.holdHarmlessReason}
+          </p>
+        </div>
+
+        <div class="rounded-2xl p-4 space-y-1" style="background:var(--surface-alt)">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color:var(--muted)">IRS Taxability Check</span>
+            <span id="out-tax-tier" class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold" style="background:var(--warning-bg);color:var(--warning-content)">
+              {initialCalc.taxableTier} Taxable
+            </span>
+          </div>
+          <p class="text-xs leading-relaxed" style="color:var(--muted)">
+            Provisional Income: <strong id="out-prov-inc" class="font-mono" style="color:var(--ink)">${initialCalc.provisionalIncome.toLocaleString('en-US', { maximumFractionDigits: 0 })}</strong>
+            <span id="out-tax-detail"> (${initialCalc.taxThresholdLow.toLocaleString()} / ${initialCalc.taxThresholdHigh.toLocaleString()})</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- 5-Year Compounding Visual Bars -->
+      <div class="rounded-3xl p-5 space-y-3" style="background:var(--surface-alt)">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--ink)">
+            5-Year Net Take-Home Trajectory (2026–2030)
+          </span>
+          <span class="font-mono text-[11px]" style="color:var(--mute)">Selected COLA · ~5.5%/yr Part B drift</span>
+        </div>
+        <div id="out-five-year" class="grid grid-cols-5 gap-2.5 items-end h-24 pt-1">
+          {initialCalc.fiveYearProjection.map((row) => {
+            const pct = Math.max(26, Math.min(100, Math.round((row.netMonthly / 5200) * 100)));
+            return (
+              <div class="flex flex-col items-center gap-1 h-full justify-end">
+                <span class="font-mono text-[11px] font-extrabold" style="color:var(--ink)">
+                  ${Math.round(row.netMonthly).toLocaleString()}
+                </span>
+                <div class="w-full rounded-t-xl relative overflow-hidden" style={`height:${pct}%;background:var(--accent-pale)`}>
+                  <div class="absolute bottom-0 inset-x-0 rounded-t-xl" style="height:82%;background:var(--accent)"></div>
+                </div>
+                <span class="font-mono text-[10px] font-semibold" style="color:var(--muted)">{row.year}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN (45% / 5 cols): Wise Signature Floating Converter Box -->
+    <div class="lg:col-span-5 min-w-0">
+      <div class="wise-converter-shell p-5 sm:p-6 space-y-4">
+        <!-- STACKED BOX 1: "Your Current Monthly Benefit" (Wise "You send" box) -->
+        <div class="wise-money-box p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs font-semibold" style="color:var(--muted)">
+            <label for="calc-benefit-num">Your current monthly benefit (Gross)</label>
+            <span class="font-mono text-[11px] font-bold" style="color:var(--ink-deep)">USD / mo</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-baseline gap-1 min-w-0 flex-1">
+              <span class="text-2xl sm:text-3xl font-black" style="color:var(--muted)">$</span>
+              <input
+                id="calc-benefit-num"
+                name="monthlyBenefit"
+                type="number"
+                min={COLA_CONSTANTS.minBenefit}
+                max={COLA_CONSTANTS.maxBenefit}
+                step="10"
+                value={safeInitialBenefit}
+                aria-label="Current monthly gross Social Security benefit in dollars"
+                class="w-full bg-transparent font-mono text-3xl sm:text-4xl font-black tracking-tight outline-none"
+                style="color:var(--ink)"
+              />
+            </div>
+            <span class="shrink-0 rounded-full px-3 py-1 text-xs font-extrabold" style="background:var(--surface-alt);color:var(--ink)">
+              SSA Gross
+            </span>
+          </div>
+
+          <input
+            id="calc-benefit-range"
+            name="monthlyBenefitRange"
+            type="range"
+            min={COLA_CONSTANTS.minBenefit}
+            max={COLA_CONSTANTS.maxBenefit}
+            step="10"
+            value={safeInitialBenefit}
+            aria-label="Slide to choose monthly Social Security benefit"
+            class="wise-slider"
+          />
+
+          <div class="flex flex-wrap gap-1.5">
+            {presets.map((amt) => (
+              <button
+                type="button"
+                data-benefit-preset={amt}
+                class="spring-press cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition"
+                style={
+                  amt === safeInitialBenefit
+                    ? 'background:var(--accent);color:#163300'
+                    : 'background:var(--surface-alt);color:var(--ink)'
+                }
+              >
+                ${amt >= 1000 ? `${(amt / 1000).toFixed(amt % 1000 === 0 ? 0 : 1)}k` : amt}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- WISE VERTICAL TIMELINE / EQUATION CONNECTOR (COLA + Part B + IRMAA + Tax) -->
+        <div class="relative pl-6 space-y-3 py-1">
+          <div class="absolute left-2.5 top-0 bottom-0 w-0.5" style="background:var(--border)"></div>
+
+          <!-- Step A: COLA Rate Selector -->
+          <div class="relative space-y-2">
+            <span class="absolute -left-[22px] top-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-black" style="background:var(--accent);color:#163300">+</span>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold" style="color:var(--ink)">
+                COLA Raise: <strong id="out-gross-raise" class="font-mono">+${initialCalc.grossIncreaseMonthly.toFixed(2)}/mo</strong>
+              </span>
+              <span id="calc-cola-badge" class="font-mono font-black px-2 py-0.5 rounded-full text-[11px]" style="background:var(--accent-pale);color:var(--ink-deep)">
+                {initialCola.toFixed(1)}%
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                data-cola-preset="2.8"
+                class="spring-press cursor-pointer rounded-full py-1.5 text-[11px] font-bold text-center transition"
+                style="background:var(--accent);color:#163300"
+              >
+                2026 (2.8%)
+              </button>
+              <button
+                type="button"
+                data-cola-preset="2.5"
+                class="spring-press cursor-pointer rounded-full py-1.5 text-[11px] font-bold text-center transition"
+                style="background:var(--surface-alt);color:var(--ink)"
+              >
+                2025 (2.5%)
+              </button>
+              <button
+                type="button"
+                data-cola-preset="2.6"
+                class="spring-press cursor-pointer rounded-full py-1.5 text-[11px] font-bold text-center transition"
+                style="background:var(--surface-alt);color:var(--ink)"
+              >
+                2027 Est (2.6%)
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input
+                id="calc-cola-range"
+                name="colaPct"
+                type="range"
+                min="1.0"
+                max="5.0"
+                step="0.1"
+                value={initialCola}
+                aria-label="Custom COLA percentage slider from 1.0 percent to 5.0 percent"
+                class="wise-slider flex-1"
+              />
+              <span id="calc-cola-note" class="font-mono text-[10px] shrink-0" style="color:var(--mute)">Official</span>
+            </div>
+          </div>
+
+          <!-- Step B: Medicare Part B & IRMAA Deduction -->
+          <div class="relative space-y-1.5">
+            <span class="absolute -left-[22px] top-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-black" style="background:var(--surface-alt);color:var(--ink);border:1px solid var(--border)">−</span>
+            <div class="grid grid-cols-2 gap-2">
+              <select
+                id="calc-partb"
+                name="partBMode"
+                aria-label="Medicare Part B premium tier"
+                class="w-full min-w-0 rounded-xl border px-2 py-2 text-[11px] font-semibold outline-none"
+                style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+              >
+                <option value="2026_standard">Part B 2026 ($202.90)</option>
+                <option value="2025_standard">Part B 2025 ($185.00)</option>
+                <option value="none">No Part B ($0)</option>
+              </select>
+              <select
+                id="calc-irmaa"
+                name="irmaaTier"
+                aria-label="Medicare IRMAA surcharge tier"
+                class="w-full min-w-0 rounded-xl border px-2 py-2 text-[11px] font-semibold outline-none"
+                style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+              >
+                {IRMAA_BRACKETS.map((b) => (
+                  <option value={b.tier}>
+                    {b.tier === 0 ? 'No IRMAA (+$0)' : `IRMAA T${b.tier} (+$${b.monthlySurcharge.toFixed(0)})`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <!-- Step C: Filing Status & Other Income (Provisional Income) -->
+          <div class="relative">
+            <span class="absolute -left-[22px] top-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-black" style="background:var(--surface-alt);color:var(--ink);border:1px solid var(--border)">%</span>
+            <div class="grid grid-cols-2 gap-2">
+              <select
+                id="calc-filing"
+                name="filingStatus"
+                aria-label="Federal tax filing status"
+                class="w-full min-w-0 rounded-xl border px-2 py-2 text-[11px] font-semibold outline-none"
+                style="background:var(--surface);border-color:var(--border);color:var(--ink)"
+              >
+                <option value="single">Single ($25k/$34k)</option>
+                <option value="married_joint">Married ($32k/$44k)</option>
+              </select>
+              <div class="flex min-w-0 items-center rounded-xl border px-2 py-1.5" style="background:var(--surface);border-color:var(--border)">
+                <span class="text-[10px] font-bold mr-1 shrink-0" style="color:var(--mute)">AGI $</span>
+                <input
+                  id="calc-other-income"
+                  name="otherIncome"
+                  type="number"
+                  min="0"
+                  max="500000"
+                  step="1000"
+                  value="18000"
+                  aria-label="Other annual income in dollars"
+                  class="w-full min-w-0 bg-transparent font-mono text-[11px] font-bold outline-none"
+                  style="color:var(--ink)"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CIRCULAR GREEN "=" DIVIDER BADGE + STACKED BOX 2: "Real Net Deposit After Part B" -->
+        <div class="relative">
+          <div
+            aria-hidden="true"
+            class="absolute -top-4 left-1/2 -translate-x-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full text-sm font-black shadow-md"
+            style="background:var(--accent);color:#163300;border:3px solid var(--surface)"
+          >
+            =
+          </div>
+
+          <div class="wise-money-box-result p-4 pt-5 space-y-3">
+            <div class="flex items-center justify-between text-xs font-semibold" style="color:var(--muted)">
+              <span>Real Net Deposit After Part B</span>
+              <span id="out-hh-badge" class="font-mono text-[10px] font-bold" style="color:var(--ink-deep)">Standard Part B</span>
+            </div>
+
+            <div class="flex items-baseline justify-between gap-2">
+              <div id="out-net-monthly" class="font-mono text-3xl sm:text-4xl font-black tracking-tight" style="color:var(--ink)">
+                ${initialCalc.estimatedNetMonthlyCheck.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+              <div class="text-right">
+                <div id="out-net-gain-mo" class="font-mono text-sm font-black" style="color:var(--positive-deep)">
+                  +${initialCalc.netMonthlyGain.toFixed(2)}/mo
+                </div>
+                <div id="out-net-gain-yr" class="font-mono text-[11px] font-semibold" style="color:var(--muted)">
+                  +${initialCalc.netAnnualGain.toFixed(2)}/yr
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual Net Take-Home Breakdown Bar -->
+            <div class="space-y-1.5">
+              <div class="h-2.5 w-full rounded-full overflow-hidden flex" style="background:var(--border)">
+                <div
+                  id="bar-net-kept"
+                  class="h-full transition-all duration-300"
+                  style={`width:${initialCalc.percentOfRaiseKept}%;background:#2ead4b`}
+                ></div>
+                <div
+                  id="bar-partb-bite"
+                  class="h-full transition-all duration-300"
+                  style={`width:${100 - initialCalc.percentOfRaiseKept}%;background:#ffd11a`}
+                ></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px]" style="color:var(--muted)">
+                <span>
+                  New Gross <strong id="out-new-gross" class="font-mono" style="color:var(--ink)">${initialCalc.newGrossMonthly.toFixed(2)}</strong>
+                  − Part B <strong id="out-partb-total" class="font-mono" style="color:var(--ink)">${initialCalc.effectivePartBTotal.toFixed(2)}</strong>
+                </span>
+                <span class="font-mono font-extrabold" style="color:var(--ink-deep)">
+                  <span id="out-pct-kept">{initialCalc.percentOfRaiseKept}%</span> kept
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Wise Lime CTA + Secondary Utility Row -->
+        <div class="space-y-2 pt-1">
+          <button
+            id="btn-export-png"
+            type="button"
+            class="ui-btn-primary spring-press cursor-pointer w-full py-3.5 text-sm text-center"
+          >
+            Download 1200×630 Summary PNG
+          </button>
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              id="btn-copy-link"
+              type="button"
+              class="ui-btn-secondary spring-press cursor-pointer py-2 text-[11px] text-center"
+            >
+              Copy Link
+            </button>
+            <button
+              id="btn-copy-embed"
+              type="button"
+              class="ui-btn-secondary spring-press cursor-pointer py-2 text-[11px] font-mono text-center"
+            >
+              &lt;&gt; Embed
+            </button>
+            <button
+              id="btn-reset-calc"
+              type="button"
+              class="ui-btn-secondary spring-press cursor-pointer py-2 text-[11px] text-center"
+            >
+              Reset
+            </button>
+          </div>
+          <div id="calc-toast" role="status" aria-live="polite" class="hidden text-xs font-bold px-3 py-2 rounded-xl text-center" style="background:var(--accent-pale);color:var(--ink-deep)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    var STORAGE_KEY = 'ssc_calc_v1';
+    var IRMAA_SURCHARGES = [0, 81.2, 202.9, 324.6, 446.3, 487.0];
+
+    var numEl = document.getElementById('calc-benefit-num');
+    var rangeEl = document.getElementById('calc-benefit-range');
+    var colaRangeEl = document.getElementById('calc-cola-range');
+    var partBEl = document.getElementById('calc-partb');
+    var irmaaEl = document.getElementById('calc-irmaa');
+    var filingEl = document.getElementById('calc-filing');
+    var incomeEl = document.getElementById('calc-other-income');
+    var toastEl = document.getElementById('calc-toast');
+
+    if (!numEl || !rangeEl || !colaRangeEl) return;
+
+    var previewTracked = false;
+    function markLivePreviewOnce() {
+      if (previewTracked) return;
+      previewTracked = true;
+      try {
+        fetch('/api/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({ type: 'preview', path: location.pathname, meta: 'cola_calculator' }),
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    function safeCopyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(text).catch(function () {
+            return fallbackCopy(text);
+          });
+        }
+      } catch (e) {}
+      return Promise.resolve(fallbackCopy(text));
+    }
+
+    function fallbackCopy(text) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(window.__sscToastTimer);
+      window.__sscToastTimer = setTimeout(function () {
+        toastEl.classList.add('hidden');
+      }, 3200);
+    }
+
+    function fmtMoney(n) {
+      return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function getState() {
+      var benefit = Math.max(800, Math.min(5108, Number(numEl.value) || 2000));
+      var cola = Math.max(1.0, Math.min(5.0, Number(colaRangeEl.value) || 2.8));
+      var partb = partBEl ? partBEl.value : '2026_standard';
+      var irmaa = irmaaEl ? Math.max(0, Math.min(5, parseInt(irmaaEl.value, 10) || 0)) : 0;
+      var filing = filingEl ? filingEl.value : 'single';
+      var income = incomeEl ? Math.max(0, Number(incomeEl.value) || 0) : 18000;
+      return { benefit: benefit, cola: cola, partb: partb, irmaa: irmaa, filing: filing, income: income };
+    }
+
+    function compute(st) {
+      var newGross = Math.floor(st.benefit * (1 + st.cola / 100) * 10) / 10;
+      var grossInc = Math.round((newGross - st.benefit) * 100) / 100;
+      var priorPartB = st.partb === 'none' ? 0 : 185.0;
+      var newPartBBase = st.partb === '2026_standard' ? 202.9 : (st.partb === '2025_standard' ? 185.0 : 0);
+      var irmaaMonthly = st.partb === 'none' ? 0 : (IRMAA_SURCHARGES[st.irmaa] || 0);
+      var partBJumpRaw = Math.max(0, Math.round((newPartBBase - priorPartB) * 100) / 100);
+
+      var holdHarmless = false;
+      var hhBadge = 'Standard Part B';
+      var hhPill = 'Eligible';
+      var hhReason = 'Not needed: gross COLA exceeds the Part B increase.';
+      var effPartBJump = partBJumpRaw;
+
+      if (st.partb === 'none') {
+        hhBadge = 'No Part B Deducted';
+        hhPill = 'N/A';
+        hhReason = 'Medicare Part B is not deducted from Social Security.';
+        effPartBJump = 0;
+      } else if (st.irmaa > 0) {
+        hhBadge = 'IRMAA Tier ' + st.irmaa + ' Active';
+        hhPill = 'Excluded';
+        hhReason = 'Not protected: IRMAA enrollees are excluded from the Hold Harmless Rule.';
+      } else if (partBJumpRaw > grossInc && partBJumpRaw > 0) {
+        holdHarmless = true;
+        effPartBJump = grossInc;
+        hhBadge = 'Hold Harmless Active';
+        hhPill = 'Protected';
+        hhReason = 'Protected: Hold Harmless caps your Part B hike at ' + fmtMoney(grossInc) + '/mo so your net check cannot shrink.';
+      } else if (partBJumpRaw === 0) {
+        hhBadge = 'Flat Part B Baseline';
+        hhPill = 'Baseline';
+        hhReason = 'Flat $185.00/mo Part B baseline modeled ($0 premium increase).';
+      }
+
+      var effPartBTotal = st.partb === 'none' ? 0 : Math.round((priorPartB + effPartBJump + irmaaMonthly) * 100) / 100;
+      var priorNet = st.partb === 'none' ? st.benefit : Math.round((st.benefit - priorPartB) * 100) / 100;
+      var netCheck = Math.max(0, Math.round((newGross - effPartBTotal) * 100) / 100);
+      var netGainMo = Math.round((netCheck - priorNet) * 100) / 100;
+      var netGainYr = Math.round(netGainMo * 12 * 100) / 100;
+      var pctKept = grossInc > 0 ? Math.max(0, Math.min(100, Math.round((netGainMo / grossInc) * 100))) : 0;
+
+      var provIncome = Math.round((st.income + newGross * 12 * 0.5) * 100) / 100;
+      var lowT = st.filing === 'married_joint' ? 32000 : 25000;
+      var highT = st.filing === 'married_joint' ? 44000 : 34000;
+      var taxTier = provIncome > highT ? 'Up to 85%' : (provIncome >= lowT ? 'Up to 50%' : '0%');
+
+      var fiveYr = [];
+      var g = newGross;
+      var pb = effPartBTotal;
+      for (var i = 0; i < 5; i++) {
+        if (i > 0) {
+          g = Math.floor(g * (1 + st.cola / 100) * 10) / 10;
+          if (st.partb !== 'none') pb = Math.round(pb * 1.055 * 100) / 100;
+        }
+        fiveYr.push({ year: 2026 + i, gross: g, net: Math.max(0, Math.round((g - pb) * 100) / 100) });
+      }
+
+      return {
+        newGross: newGross,
+        grossInc: grossInc,
+        effPartBTotal: effPartBTotal,
+        effPartBJump: effPartBJump,
+        irmaaMonthly: irmaaMonthly,
+        holdHarmless: holdHarmless,
+        hhBadge: hhBadge,
+        hhPill: hhPill,
+        hhReason: hhReason,
+        netCheck: netCheck,
+        netGainMo: netGainMo,
+        netGainYr: netGainYr,
+        pctKept: pctKept,
+        provIncome: provIncome,
+        lowT: lowT,
+        highT: highT,
+        taxTier: taxTier,
+        fiveYr: fiveYr,
+      };
+    }
+
+    var lastState = null;
+    var lastRes = null;
+
+    function syncPresetHighlights(st) {
+      document.querySelectorAll('[data-benefit-preset]').forEach(function (btn) {
+        var active = Number(btn.getAttribute('data-benefit-preset')) === st.benefit;
+        btn.style.background = active ? 'var(--accent)' : 'var(--surface-alt)';
+        btn.style.color = active ? '#163300' : 'var(--ink)';
+      });
+      document.querySelectorAll('[data-cola-preset]').forEach(function (btn) {
+        var active = Math.abs(Number(btn.getAttribute('data-cola-preset')) - st.cola) < 0.01;
+        btn.style.background = active ? 'var(--accent)' : 'var(--surface-alt)';
+        btn.style.color = active ? '#163300' : 'var(--ink)';
+      });
+    }
+
+    function render(shouldPersist) {
+      var st = getState();
+      var r = compute(st);
+      lastState = st;
+      lastRes = r;
+
+      var setTxt = function (id, txt) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+
+      setTxt('calc-cola-badge', st.cola.toFixed(1) + '%');
+      var colaLabel = st.cola === 2.8 ? 'Official' : (st.cola === 2.5 ? '2025' : (st.cola === 2.6 ? '2027 Est.' : 'Custom'));
+      setTxt('calc-cola-note', colaLabel);
+
+      setTxt('out-net-monthly', fmtMoney(r.netCheck));
+      setTxt('out-new-gross', fmtMoney(r.newGross));
+      setTxt('out-partb-total', fmtMoney(r.effPartBTotal));
+      setTxt('out-net-gain-mo', (r.netGainMo >= 0 ? '+' : '-') + fmtMoney(Math.abs(r.netGainMo)) + '/mo');
+      setTxt('out-net-gain-yr', (r.netGainYr >= 0 ? '+' : '-') + fmtMoney(Math.abs(r.netGainYr)) + '/yr');
+      setTxt('out-gross-raise', '+' + fmtMoney(r.grossInc) + '/mo');
+      setTxt('out-pct-kept', String(r.pctKept) + '%');
+
+      var barKept = document.getElementById('bar-net-kept');
+      var barBite = document.getElementById('bar-partb-bite');
+      if (barKept) barKept.style.width = r.pctKept + '%';
+      if (barBite) barBite.style.width = (100 - r.pctKept) + '%';
+
+      setTxt('out-hh-badge', r.hhBadge);
+      setTxt('out-hh-pill', r.hhPill);
+      setTxt('out-hh-reason', r.hhReason);
+      setTxt('out-tax-tier', r.taxTier + ' Taxable');
+      setTxt('out-prov-inc', '$' + Math.round(r.provIncome).toLocaleString('en-US'));
+      setTxt('out-tax-detail', ' ($' + r.lowT.toLocaleString() + ' / $' + r.highT.toLocaleString() + ')');
+
+      var fiveContainer = document.getElementById('out-five-year');
+      if (fiveContainer) {
+        var maxNet = Math.max(1000, r.fiveYr[r.fiveYr.length - 1].net * 1.08);
+        fiveContainer.innerHTML = r.fiveYr
+          .map(function (item) {
+            var h = Math.max(26, Math.min(100, Math.round((item.net / maxNet) * 100)));
+            return (
+              '<div class="flex flex-col items-center gap-1 h-full justify-end">' +
+              '<span class="font-mono text-[11px] font-extrabold" style="color:var(--ink)">$' + Math.round(item.net).toLocaleString('en-US') + '</span>' +
+              '<div class="w-full rounded-t-xl relative overflow-hidden" style="height:' + h + '%;background:var(--accent-pale)">' +
+              '<div class="absolute bottom-0 inset-x-0 rounded-t-xl" style="height:82%;background:var(--accent)"></div>' +
+              '</div>' +
+              '<span class="font-mono text-[10px] font-semibold" style="color:var(--muted)">' + item.year + '</span>' +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      syncPresetHighlights(st);
+
+      if (shouldPersist) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
+      }
+    }
+
+    (function hydrate() {
+      var sp = new URLSearchParams(location.search);
+      var saved = null;
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {}
+
+      var b = sp.get('benefit') || (saved && saved.benefit);
+      var c = sp.get('cola') || (saved && saved.cola);
+      var pb = sp.get('partb') || (saved && saved.partb);
+      var ir = sp.get('irmaa') || (saved && saved.irmaa);
+      var fl = sp.get('filing') || (saved && saved.filing);
+      var inc = sp.get('income') || (saved && saved.income);
+
+      if (b !== null && b !== undefined && b !== '') {
+        var bv = Math.max(800, Math.min(5108, Number(b) || 2000));
+        numEl.value = String(bv);
+        rangeEl.value = String(bv);
+      }
+      if (c !== null && c !== undefined && c !== '') {
+        var cv = Math.max(1.0, Math.min(5.0, Number(c) || 2.8));
+        colaRangeEl.value = String(cv);
+      }
+      if (pb && partBEl && ['2026_standard', '2025_standard', 'none'].indexOf(String(pb)) !== -1) {
+        partBEl.value = String(pb);
+      }
+      if (ir !== null && ir !== undefined && ir !== '' && irmaaEl) {
+        irmaaEl.value = String(Math.max(0, Math.min(5, parseInt(String(ir), 10) || 0)));
+      }
+      if (fl && filingEl && ['single', 'married_joint'].indexOf(String(fl)) !== -1) {
+        filingEl.value = String(fl);
+      }
+      if (inc !== null && inc !== undefined && inc !== '' && incomeEl) {
+        incomeEl.value = String(Math.max(0, Number(inc) || 0));
+      }
+      render(false);
+    })();
+
+    rangeEl.addEventListener('input', function () {
+      numEl.value = rangeEl.value;
+      markLivePreviewOnce();
+      render(true);
+    });
+    numEl.addEventListener('input', function () {
+      var v = Math.max(800, Math.min(5108, Number(numEl.value) || 800));
+      rangeEl.value = String(v);
+      markLivePreviewOnce();
+      render(true);
+    });
+    colaRangeEl.addEventListener('input', function () {
+      markLivePreviewOnce();
+      render(true);
+    });
+    [partBEl, irmaaEl, filingEl, incomeEl].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener('change', function () {
+        markLivePreviewOnce();
+        render(true);
+      });
+      el.addEventListener('input', function () {
+        markLivePreviewOnce();
+        render(true);
+      });
+    });
+
+    document.querySelectorAll('[data-benefit-preset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var v = btn.getAttribute('data-benefit-preset');
+        numEl.value = v;
+        rangeEl.value = v;
+        markLivePreviewOnce();
+        render(true);
+      });
+    });
+
+    document.querySelectorAll('[data-cola-preset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        colaRangeEl.value = btn.getAttribute('data-cola-preset');
+        markLivePreviewOnce();
+        render(true);
+      });
+    });
+
+    document.getElementById('btn-copy-link')?.addEventListener('click', function () {
+      var st = lastState || getState();
+      var u = new URL(location.origin + '/');
+      u.searchParams.set('benefit', String(st.benefit));
+      u.searchParams.set('cola', st.cola.toFixed(1));
+      u.searchParams.set('partb', st.partb);
+      u.searchParams.set('filing', st.filing);
+      if (st.irmaa > 0) u.searchParams.set('irmaa', String(st.irmaa));
+      if (st.income !== 18000) u.searchParams.set('income', String(st.income));
+      u.hash = 'calculator';
+      var shareUrl = u.toString();
+      if (navigator.share) {
+        navigator.share({ title: '2026–2027 Social Security COLA Net Estimate', url: shareUrl }).catch(function () {
+          safeCopyText(shareUrl).then(function () { showToast('Shareable calculator URL copied to clipboard.'); });
+        });
+        return;
+      }
+      safeCopyText(shareUrl).then(function () {
+        showToast('Shareable calculator URL copied to clipboard.');
+      });
+    });
+
+    document.getElementById('btn-copy-embed')?.addEventListener('click', function () {
+      var st = lastState || getState();
+      var src = 'https://sscolacalc.com/?embed=1&benefit=' + st.benefit + '&cola=' + st.cola.toFixed(1) + '&partb=' + encodeURIComponent(st.partb);
+      var snippet = '<iframe src="' + src + '" width="100%" height="680" style="border:0;border-radius:20px;" loading="lazy" title="Social Security COLA Calculator — sscolacalc.com"></iframe>';
+      safeCopyText(snippet).then(function () {
+        showToast('Responsive <> Embed iframe code copied.');
+      });
+    });
+
+    document.getElementById('btn-reset-calc')?.addEventListener('click', function () {
+      numEl.value = '2000';
+      rangeEl.value = '2000';
+      colaRangeEl.value = '2.8';
+      if (partBEl) partBEl.value = '2026_standard';
+      if (irmaaEl) irmaaEl.value = '0';
+      if (filingEl) filingEl.value = 'single';
+      if (incomeEl) incomeEl.value = '18000';
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      render(false);
+      showToast('Reset to 2026 Official baseline ($2,000/mo, 2.8% COLA).');
+    });
+
+    document.getElementById('btn-export-png')?.addEventListener('click', function () {
+      var st = lastState || getState();
+      var r = lastRes || compute(st);
+      try {
+        var canvas = document.createElement('canvas');
+        canvas.width = 1200;
+        canvas.height = 630;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.fillStyle = '#163300';
+        ctx.fillRect(0, 0, 1200, 630);
+
+        ctx.fillStyle = '#9fe870';
+        ctx.fillRect(0, 0, 1200, 14);
+
+        ctx.fillStyle = 'rgba(159,232,112,0.18)';
+        ctx.beginPath();
+        ctx.roundRect(60, 56, 420, 44, 22);
+        ctx.fill();
+        ctx.fillStyle = '#9fe870';
+        ctx.font = 'bold 20px Inter, system-ui, sans-serif';
+        ctx.fillText('SOCIAL SECURITY COLA NET SUMMARY', 86, 85);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 50px Inter, system-ui, sans-serif';
+        ctx.fillText('Estimated Net Check: ' + fmtMoney(r.netCheck) + '/mo', 60, 175);
+
+        ctx.fillStyle = '#c5edab';
+        ctx.font = '600 24px Inter, system-ui, sans-serif';
+        ctx.fillText(
+          'Starting Benefit ' + fmtMoney(st.benefit) + '  •  COLA ' + st.cola.toFixed(1) + '%  •  Part B/IRMAA -' + fmtMoney(r.effPartBTotal) + '/mo',
+          60,
+          224
+        );
+
+        var cards = [
+          { k: 'GROSS COLA RAISE', v: '+' + fmtMoney(r.grossInc) + '/mo', s: '+' + fmtMoney(r.grossInc * 12) + ' / year' },
+          { k: 'REAL NET GAIN', v: (r.netGainMo >= 0 ? '+' : '-') + fmtMoney(Math.abs(r.netGainMo)) + '/mo', s: r.pctKept + '% of raise kept net' },
+          { k: 'TAX & HOLD HARMLESS', v: r.taxTier + ' Taxable', s: r.hhBadge },
+        ];
+        cards.forEach(function (c, idx) {
+          var x = 60 + idx * 368;
+          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          ctx.beginPath();
+          ctx.roundRect(x, 276, 344, 190, 24);
+          ctx.fill();
+
+          ctx.fillStyle = '#9fe870';
+          ctx.font = 'bold 16px Inter, system-ui, sans-serif';
+          ctx.fillText(c.k, x + 28, 322);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 34px Inter, system-ui, sans-serif';
+          ctx.fillText(c.v, x + 28, 382);
+
+          ctx.fillStyle = '#c5edab';
+          ctx.font = '500 18px Inter, system-ui, sans-serif';
+          ctx.fillText(c.s, x + 28, 426);
+        });
+
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fillRect(60, 520, 1080, 1);
+        ctx.fillStyle = '#9fe870';
+        ctx.font = 'bold 22px Inter, system-ui, sans-serif';
+        ctx.fillText('sscolacalc.com', 60, 572);
+        ctx.fillStyle = '#c5edab';
+        ctx.font = '500 18px Inter, system-ui, sans-serif';
+        ctx.fillText('Browser-local estimate · Not affiliated with SSA or Medicare', 260, 572);
+
+        var link = document.createElement('a');
+        link.download = 'ss-cola-' + st.benefit + '-' + st.cola.toFixed(1) + 'pct.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Downloaded 1200×630 HD Summary PNG.');
+      } catch (e) {
+        showToast('Could not generate PNG in this browser.');
+      }
+    });
+  })();
+</script>

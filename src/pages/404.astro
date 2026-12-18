@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+---
+<BaseLayout title={`Page Not Found | ${SITE.name}`} noindex={true} pageType="404">
+  <section class="mx-auto max-w-2xl px-4 py-20 text-center space-y-5">
+    <div class="inline-block rounded-full px-3 py-1 font-mono text-xs font-bold" style="background:var(--accent-pale);color:var(--ink-deep)">
+      404 · Not Found
+    </div>
+    <h1 class="wise-display text-3xl sm:text-4xl" style="color:var(--ink)">Page Not Found</h1>
+    <p class="text-sm" style="color:var(--muted)">The Social Security COLA page or benefit tier you requested moved or does not exist.</p>
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <a href={SITE.primaryCtaHref} class="ui-btn-primary px-5 py-2.5 text-sm">{SITE.primaryCtaLabel}</a>
+      <a href="/benefits/" class="ui-btn-outline px-5 py-2.5 text-sm">Browse Benefit Tiers</a>
+    </div>
+  </section>
+  <script is:inline>
+    (function () {
+      try {
+        var n = Number(sessionStorage.getItem('_404_cnt') || '0');
+        if (n >= 5) return;
+        sessionStorage.setItem('_404_cnt', String(n + 1));
+      } catch (e) {}
+      fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({ type: 'not_found', path: location.pathname }) }).catch(function () {});
+    })();
+  </script>
+</BaseLayout>

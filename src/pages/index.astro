@@ -1,0 +1,332 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ColaCalculator from '../components/ColaCalculator.astro';
+import MicroFeedbackBar from '../components/MicroFeedbackBar.astro';
+import { SITE } from '../config/site';
+import { BENEFIT_TIERS, COLA_CONSTANTS, COLA_GUIDES, computeColaBreakdown } from '../data/cola';
+
+const homeFaqs = [
+  {
+    q: 'Why is my actual Social Security deposit smaller than the 2.8% COLA headline?',
+    a: 'Most Medicare beneficiaries have their monthly Part B premium deducted directly from Social Security. When standard Part B rises from $185.00 to $202.90/month (+$17.90), that flat dollar increase is subtracted from your gross COLA raise before the deposit reaches your bank.',
+  },
+  {
+    q: 'Is the 2027 Social Security COLA official yet?',
+    a: 'No. SSA calculates the official 2027 COLA in October 2026 using Q3 (July–September) 2026 CPI-W data. Our 2.6% 2027 preset is a user-adjustable planning estimate—you can drag the custom slider from 1.0% to 5.0% to stress-test any inflation scenario.',
+  },
+  {
+    q: 'Who does the Social Security Hold Harmless Rule protect?',
+    a: 'Hold Harmless protects beneficiaries who have Medicare Part B deducted directly from Social Security, were enrolled in Part B the prior year, and do not pay IRMAA surcharges. It ensures a standard Part B hike cannot exceed your gross COLA raise, preventing your net check from shrinking.',
+  },
+  {
+    q: 'How can a COLA raise trigger federal taxes on my Social Security?',
+    a: 'IRS Provisional Income thresholds ($25,000 Single / $32,000 Married Filing Jointly) are not indexed to inflation. Because 50% of your annual Social Security benefit counts toward Provisional Income, a higher COLA check can push you into the 50% or 85% federal benefit taxability zones.',
+  },
+];
+
+const webAppLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: `${SITE.name} — 2026 & 2027 Social Security COLA Calculator`,
+  url: `${SITE.url}/`,
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description: SITE.description,
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: homeFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const allTierRows = BENEFIT_TIERS.map((tier) => {
+  const calc = computeColaBreakdown({
+    monthlyBenefit: tier.amount,
+    colaPct: COLA_CONSTANTS.cola2026Official,
+    partBMode: '2026_standard',
+    irmaaTier: 0,
+    filingStatus: 'single',
+    otherIncome: 15000,
+  });
+  return { tier, calc };
+});
+
+const ledgerBenchmarks = [1000, 1400, 1800, 2000, 2400, 2800, 3200, 3600, 4200, 4800];
+const ledgerRows = allTierRows.filter(({ tier }) => ledgerBenchmarks.includes(tier.amount));
+const featuredGuide = COLA_GUIDES[0];
+const stackedGuides = COLA_GUIDES.slice(1);
+---
+
+<BaseLayout
+  title="2026–2027 Social Security COLA Calculator | SS COLA Calc"
+  description="Calculate your real 2026 & 2027 Social Security COLA take-home check after Medicare Part B ($202.90), IRMAA cliffs, Hold Harmless protection, and federal taxes."
+  hideNextSteps={true}
+  jsonLd={[webAppLd, faqLd]}
+>
+  <!-- HERO BAND (100vw, #ffffff light / #0b1a00 dark): Wise Split Hero + Signature Floating Converter -->
+  <ColaCalculator />
+
+  <!-- BAND 1 (100vw): Signature Deep Forest (#163300) Full-Bleed Ledger + Horizontal Benefit Scroller -->
+  <section
+    data-track-sec="benefit_tiers"
+    class="embed-hide w-full py-14 sm:py-20"
+    style="background:var(--forest-bg);color:#ffffff"
+  >
+    <div class="mx-auto max-w-7xl px-4 sm:px-8 space-y-8">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="space-y-2 max-w-2xl">
+          <span class="inline-block rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider" style="background:rgba(159,232,112,0.16);color:#9fe870">
+            Benefit Tier Ledger · 2.8% COLA vs. $17.90 Part B Jump
+          </span>
+          <h2 class="wise-display text-3xl sm:text-5xl uppercase text-white">
+            SAME PART B HIKE.<br />VERY DIFFERENT NET GAIN.
+          </h2>
+          <p class="text-sm sm:text-base leading-relaxed" style="color:#c5edab">
+            Because Medicare Part B is a flat dollar deduction, a $1,000 check keeps only 36% of its 2026 COLA raise while a $4,800 check keeps 87%. Jump to your exact monthly tier below.
+          </p>
+        </div>
+        <a href="/benefits/" class="ui-btn-primary spring-press px-6 py-3 text-xs sm:text-sm shrink-0 self-start lg:self-auto">
+          Full 20-Tier Table →
+        </a>
+      </div>
+
+      <!-- Horizontal Quick-Jump Scroller (All 20 Tiers Preserved for Internal Linking) -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="region" aria-label="Jump to monthly benefit tier">
+        {allTierRows.map(({ tier }) => (
+          <a
+            href={`/benefits/${tier.slug}/`}
+            class="spring-press shrink-0 rounded-full px-4 py-2 font-mono text-xs font-bold transition hover:opacity-90"
+            style="background:rgba(255,255,255,0.1);color:#ffffff;border:1px solid rgba(159,232,112,0.28)"
+          >
+            ${tier.amount.toLocaleString()}/mo
+          </a>
+        ))}
+      </div>
+
+      <!-- Clean 2-Column Editorial Ledger Table -->
+      <div class="rounded-[28px] p-5 sm:p-8 overflow-x-auto" style="background:var(--forest-surface);border:1px solid rgba(255,255,255,0.12)">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[660px]">
+          <thead>
+            <tr class="border-b font-mono text-[11px] uppercase tracking-wider" style="border-color:rgba(255,255,255,0.14);color:#c5edab">
+              <th class="py-3 pr-4">Monthly Check</th>
+              <th class="py-3 pr-4">2026 Gross (+2.8%)</th>
+              <th class="py-3 pr-4">Part B Bite</th>
+              <th class="py-3 pr-4">Real Net Gain</th>
+              <th class="py-3 pr-4">Share Kept</th>
+              <th class="py-3 text-right">Breakdown</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:rgba(255,255,255,0.1)">
+            {ledgerRows.map(({ tier, calc }) => (
+              <tr class="hover:bg-white/5 transition">
+                <td class="py-3.5 pr-4 font-mono font-black text-white">${tier.amount.toLocaleString()}</td>
+                <td class="py-3.5 pr-4 font-mono" style="color:#e8ebe6">
+                  ${calc.newGrossMonthly.toFixed(2)} <span class="text-xs opacity-70">(+${calc.grossIncreaseMonthly.toFixed(2)})</span>
+                </td>
+                <td class="py-3.5 pr-4 font-mono" style="color:#ffd11a">&minus;$17.90/mo</td>
+                <td class="py-3.5 pr-4 font-mono font-extrabold" style="color:#9fe870">
+                  +${calc.netMonthlyGain.toFixed(2)}/mo
+                </td>
+                <td class="py-3.5 pr-4">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-20 h-2 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.16)">
+                      <div class="h-full rounded-full" style={`width:${calc.percentOfRaiseKept}%;background:#9fe870`}></div>
+                    </div>
+                    <span class="font-mono text-xs font-bold text-white">{calc.percentOfRaiseKept}%</span>
+                  </div>
+                </td>
+                <td class="py-3.5 text-right whitespace-nowrap">
+                  <a href={`/benefits/${tier.slug}/`} class="font-bold text-xs hover:underline" style="color:#9fe870">
+                    Inspect →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 2 (100vw): Soft Sage (#e8ebe6 light / #111f08 dark) Asymmetric Editorial Feature -->
+  <section
+    data-track-sec="guides_hub"
+    class="embed-hide w-full py-14 sm:py-20"
+    style="background:var(--canvas-soft)"
+  >
+    <div class="mx-auto max-w-7xl px-4 sm:px-8 space-y-10">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="space-y-2 max-w-2xl">
+          <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color:var(--ink-deep)">
+            Formula-Backed Playbooks
+          </span>
+          <h2 class="wise-display text-3xl sm:text-5xl uppercase" style="color:var(--ink)">
+            KNOW THE RULES BEFORE JANUARY.
+          </h2>
+        </div>
+        <a href="/guides/" class="ui-btn-outline px-5 py-2.5 text-xs sm:text-sm shrink-0 self-start sm:self-auto">
+          All 6 Guides →
+        </a>
+      </div>
+
+      <!-- Asymmetric 2-Column Layout: 1 Large Featured Guide + Guardrail Left | Compact Stacked List Right -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-7 space-y-5">
+          <a
+            href={`/guides/${featuredGuide.slug}/`}
+            class="block rounded-[28px] p-6 sm:p-8 space-y-4 transition hover:-translate-y-0.5"
+            style="background:var(--surface);border:1px solid var(--border)"
+          >
+            <div class="flex items-center justify-between gap-2 text-xs font-bold">
+              <span class="rounded-full px-3 py-1" style="background:var(--accent);color:#163300">
+                Featured · {featuredGuide.category}
+              </span>
+              <span class="font-mono" style="color:var(--mute)">{featuredGuide.readTime}</span>
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black tracking-tight leading-tight" style="color:var(--ink)">
+              {featuredGuide.title}
+            </h3>
+            <p class="text-sm sm:text-base leading-relaxed" style="color:var(--muted)">
+              {featuredGuide.leadSummary}
+            </p>
+            <div class="pt-1 text-sm font-extrabold" style="color:var(--ink-deep)">
+              Read the Q3 CPI-W Breakdown →
+            </div>
+          </a>
+
+          <!-- Who Should Skip / Walk Away Honest Guardrail -->
+          <div class="rounded-[28px] p-6 sm:p-7 space-y-2.5" style="background:var(--surface);border-left:5px solid var(--ink-deep)">
+            <div class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--warning-deep)">
+              Who Should Skip This Calculator
+            </div>
+            <h3 class="text-lg font-black" style="color:var(--ink)">When a Quick COLA Estimator Is Not Enough</h3>
+            <p class="text-sm leading-relaxed" style="color:var(--muted)">
+              Walk away from quick COLA calculators if you are subject to a <strong>Windfall Elimination Provision (WEP)</strong> recalculation, receive a variable <strong>Medicare Advantage Part B Giveback</strong> rebate, or plan a <strong>$100,000+ Roth IRA conversion</strong> near an IRMAA cliff. Verify your exact withholding on your December <code class="font-mono">ssa.gov</code> notice.
+            </p>
+            <div class="pt-2 border-t flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold" style="border-color:var(--border);color:var(--ink-deep)">
+              <span class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--mute)">Primary Official Sources:</span>
+              <a href="https://www.ssa.gov/oact/cola/latestCOLA.html" target="_blank" rel="noopener noreferrer" class="underline">SSA.gov COLA Methodology ↗</a>
+              <a href="https://www.medicare.gov/basics/costs/medicare-costs" target="_blank" rel="noopener noreferrer" class="underline">Medicare.gov Part B &amp; IRMAA ↗</a>
+              <a href="https://www.irs.gov/faqs/social-security-income" target="_blank" rel="noopener noreferrer" class="underline">IRS.gov Provisional Income Rules ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Compact Stacked Editorial List -->
+        <div class="lg:col-span-5 rounded-[28px] p-5 sm:p-7 divide-y" style="background:var(--surface);border:1px solid var(--border);border-color:var(--border)">
+          {stackedGuides.map((g) => (
+            <a
+              href={`/guides/${g.slug}/`}
+              class="group flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0"
+              style="border-color:var(--border)"
+            >
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 text-[11px] font-bold">
+                  <span style="color:var(--ink-deep)">{g.category}</span>
+                  <span style="color:var(--mute)">· {g.readTime}</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-extrabold leading-snug group-hover:underline" style="color:var(--ink)">
+                  {g.title}
+                </h3>
+                <p class="text-xs leading-relaxed line-clamp-2" style="color:var(--muted)">
+                  {g.description}
+                </p>
+              </div>
+              <span class="shrink-0 mt-1 flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition group-hover:translate-x-0.5" style="background:var(--surface-alt);color:var(--ink)">
+                →
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 3 (100vw): Clean White Band — Minimalist Accordion FAQ + Compact Horizontal Partner Strip -->
+  <section
+    data-track-sec="faq"
+    class="embed-hide w-full py-14 sm:py-20"
+    style="background:var(--hero-bg)"
+  >
+    <div class="mx-auto max-w-5xl px-4 sm:px-8 space-y-14">
+      <!-- Minimalist Accordion FAQ -->
+      <div class="space-y-6">
+        <div class="space-y-1.5">
+          <span class="font-mono text-xs font-extrabold uppercase tracking-wider" style="color:var(--ink-deep)">
+            Straight Answers
+          </span>
+          <h2 class="wise-display text-3xl sm:text-4xl uppercase" style="color:var(--ink)">
+            COMMON COLA &amp; MEDICARE QUESTIONS
+          </h2>
+        </div>
+
+        <div class="divide-y border-y" style="border-color:var(--border)">
+          {homeFaqs.map((item, idx) => (
+            <details class="wise-faq py-5" open={idx === 0}>
+              <summary class="flex items-center justify-between gap-4 text-left text-base sm:text-lg font-extrabold" style="color:var(--ink)">
+                <span>{item.q}</span>
+                <span
+                  aria-hidden="true"
+                  class="wise-faq-plus shrink-0 flex h-8 w-8 items-center justify-center rounded-full text-lg font-bold transition-transform duration-200"
+                  style="background:var(--surface-alt);color:var(--ink)"
+                >
+                  +
+                </span>
+              </summary>
+              <p class="pt-3 pr-10 text-sm sm:text-base leading-relaxed" style="color:var(--muted)">
+                {item.a}
+              </p>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <!-- Compact Horizontal Partner Strip (Not a 3-column card wall) -->
+      <div data-track-sec="partners" class="space-y-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-lg sm:text-xl font-black tracking-tight" style="color:var(--ink)">
+            Retirement, Medicare &amp; Tax Partners
+          </h2>
+          <span class="font-mono text-[11px]" style="color:var(--mute)">Reader-Supported · FTC Disclosed</span>
+        </div>
+
+        <div class="divide-y rounded-3xl border overflow-hidden" style="border-color:var(--border);background:var(--surface)">
+          {SITE.defaultAffiliates.map((partner, idx) => (
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4" style="border-color:var(--border)">
+              <div class="space-y-0.5 max-w-2xl">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-extrabold" style="color:var(--ink)">{partner.name}</span>
+                  <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase" style="background:var(--accent-pale);color:var(--ink-deep)">
+                    {partner.badge}
+                  </span>
+                  <span class="font-mono text-[11px]" style="color:var(--mute)">{partner.priceHint}</span>
+                </div>
+                <p class="text-xs leading-relaxed" style="color:var(--muted)">{partner.desc}</p>
+              </div>
+              <a
+                href={`/api/go?p=${encodeURIComponent(partner.slug)}&pos=${encodeURIComponent(`home_strip_${idx + 1}`)}`}
+                target="_blank"
+                rel="sponsored nofollow noopener"
+                class={`${idx === 0 ? 'ui-btn-primary' : 'ui-btn-outline'} spring-press shrink-0 px-4 py-2 text-xs text-center whitespace-nowrap`}
+              >
+                {partner.ctaLabel}
+              </a>
+            </div>
+          ))}
+        </div>
+
+        <p class="text-[11px] leading-relaxed" style="color:var(--mute)">
+          <strong>Affiliate Disclosure:</strong> Outbound partner links via <code class="font-mono">/api/go</code> may earn a referral commission at zero added cost to you. All COLA, Part B, and IRS calculations are strictly independent.
+        </p>
+      </div>
+
+      <MicroFeedbackBar label="2026 & 2027 COLA calculator" />
+    </div>
+  </section>
+</BaseLayout>

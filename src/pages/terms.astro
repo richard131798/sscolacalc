@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TermsOfService from '@mf/core/legal/TermsOfService.astro';
+import { SITE } from '../config/site';
+const isPaidSite = SITE.monetization === 'paid' || SITE.monetization === 'hybrid';
+---
+<BaseLayout
+  title={`Terms of Service | ${SITE.name}`}
+  description={
+    isPaidSite
+      ? `Terms of Service for ${SITE.name}, covering license scope, refunds and cancellations, user conduct, warranties, and limitation of liability.`
+      : `Terms of Service for ${SITE.name}, covering free browser usage, editorial & affiliate disclosure, user conduct, warranties, and limitation of liability.`
+  }
+>
+  <TermsOfService site={SITE} />
+</BaseLayout>

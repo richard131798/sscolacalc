@@ -1,0 +1,69 @@
+---
+import { SITE } from '../config/site';
+
+interface Props {
+  heading?: string;
+  subheading?: string;
+  slugs?: string[];
+  sourceTag?: string;
+}
+
+const {
+  heading = 'Trusted Retirement, Medicare & Tax Partners',
+  subheading = 'Independent tools to compare Medigap/Part B plans, model Roth conversions below IRMAA cliffs, and file SSA-1099 returns.',
+  slugs,
+  sourceTag = 'partner_strip',
+} = Astro.props;
+
+const allPartners = SITE.defaultAffiliates;
+const items =
+  Array.isArray(slugs) && slugs.length
+    ? allPartners.filter((a) => slugs.includes(a.slug))
+    : allPartners;
+---
+
+<section
+  data-track-sec="partners"
+  class="embed-hide ui-card p-5 sm:p-7 space-y-5"
+>
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b pb-4" style="border-color:var(--border)">
+    <div class="space-y-1">
+      <h2 class="text-lg sm:text-xl font-black tracking-tight" style="color:var(--ink)">{heading}</h2>
+      <p class="text-xs sm:text-sm max-w-2xl" style="color:var(--muted)">{subheading}</p>
+    </div>
+    <span class="font-mono text-[11px] shrink-0" style="color:var(--mute)">FTC Disclosed · /api/go</span>
+  </div>
+
+  <div class={`grid grid-cols-1 ${items.length <= 2 ? 'sm:grid-cols-2' : 'md:grid-cols-3'} gap-4`}>
+    {items.map((partner, idx) => (
+      <div class="wise-sage-card p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span
+              class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
+              style="background:var(--accent-pale);color:var(--ink-deep)"
+            >
+              {partner.badge}
+            </span>
+            <span class="font-mono text-[11px] font-bold" style="color:var(--muted)">{partner.priceHint}</span>
+          </div>
+          <h3 class="text-base font-extrabold" style="color:var(--ink)">{partner.name}</h3>
+          <p class="text-xs leading-relaxed" style="color:var(--muted)">{partner.desc}</p>
+        </div>
+
+        <a
+          href={`/api/go?p=${encodeURIComponent(partner.slug)}&pos=${encodeURIComponent(`${sourceTag}_${idx + 1}`)}`}
+          target="_blank"
+          rel="sponsored nofollow noopener"
+          class={`${idx === 0 ? 'ui-btn-primary' : 'ui-btn-outline'} spring-press block w-full text-center px-4 py-2.5 text-xs`}
+        >
+          {partner.ctaLabel}
+        </a>
+      </div>
+    ))}
+  </div>
+
+  <p class="text-[11px] leading-relaxed" style="color:var(--mute)">
+    <strong>Affiliate Disclosure:</strong> {SITE.name} is reader-supported. Outbound partner links routed through <code class="font-mono">/api/go</code> may earn a referral commission at zero added cost to you. Our COLA, Medicare Part B, and IRS provisional income math is strictly independent of partner compensation.
+  </p>
+</section>

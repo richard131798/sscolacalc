@@ -1,0 +1,122 @@
+---
+import { SITE } from '../config/site';
+
+export interface NextStepItem {
+  href: string;
+  label: string;
+  title: string;
+  desc: string;
+}
+
+export interface NextStepTheme {
+  surface?: string;
+  surfaceAlt?: string;
+  border?: string;
+  ink?: string;
+  muted?: string;
+  accent?: string;
+}
+
+interface Props {
+  items?: NextStepItem[];
+  currentPath?: string;
+  theme?: NextStepTheme;
+  hide?: boolean;
+}
+
+const { items, currentPath = Astro.url.pathname, theme, hide = false } = Astro.props;
+const norm = (p: string) => {
+  const clean = String(p || '/').split(/[?#]/)[0].replace(/\/index\.html$/i, '/').replace(/\.html$/i, '').replace(/\/+$/, '');
+  return clean || '/';
+};
+const cur = norm(currentPath);
+
+// Skip legal, admin, and 404 routes so compliance pages stay distraction-free
+const skipRe = /^\/(admin|404|about|privacy|terms|refund)(\/|$)/i;
+const hidden = hide || skipRe.test(cur);
+
+const themeVars = [
+  theme?.surface ? `--surface:${theme.surface}` : '',
+  theme?.surfaceAlt ? `--surface-alt:${theme.surfaceAlt}` : '',
+  theme?.border ? `--border:${theme.border}` : '',
+  theme?.ink ? `--ink:${theme.ink}` : '',
+  theme?.muted ? `--muted:${theme.muted}` : '',
+  theme?.accent ? `--accent:${theme.accent}` : '',
+].filter(Boolean).join(';');
+
+const blogBase = ((SITE as any).blogBasePath || '/guides').replace(/\/+$/, '') + '/';
+const defaultItems: NextStepItem[] = [
+  {
+    href: SITE.primaryCtaHref || '/',
+    label: 'Interactive Tool',
+    title: SITE.primaryCtaLabel?.replace(/\s*→\s*$/, '') || `Open ${SITE.name}`,
+    desc: SITE.tagline || 'Configure and export directly in your browser.',
+  },
+  ...((SITE as any).navLinks || []).map((n: any) => ({
+    href: String(n.href || '/'),
+    label: 'Explore',
+    title: String(n.label || 'Browse'),
+    desc: `View ${String(n.label || '').toLowerCase()} specs and ready-to-use references.`,
+  })),
+  {
+    href: blogBase,
+    label: 'Guides',
+    title: `${SITE.name} Guides & Reference`,
+    desc: 'Step-by-step checklists, compliance notes, and formatting specs.',
+  },
+];
+
+const source = Array.isArray(items) && items.length ? items : defaultItems;
+const seen = new Set<string>();
+const visible = source
+  .filter((it) => {
+    const h = norm(it.href);
+    if (!it.href || h === cur || seen.has(h) || skipRe.test(h)) return false;
+    seen.add(h);
+    return true;
+  })
+  .slice(0, 3);
+---
+
+{!hidden && visible.length > 0 && (
+  <aside
+    aria-label="Recommended next steps"
+    class="next-steps-strip embed-hide sw-chrome no-print print:hidden border-t py-8"
+    style={`${themeVars ? `${themeVars};` : ''}border-color: var(--border, #e2e8f0); background: var(--surface-alt, rgba(15,23,42,0.02));`}
+  >
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--muted, #64748b);">
+          Recommended Next Steps
+        </span>
+        <span class="text-xs" style="color: var(--muted, #64748b);">
+          Continue on {SITE.name}
+        </span>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {visible.map((item) => (
+          <a
+            href={item.href}
+            class="group flex flex-col justify-between rounded-xl border p-4 transition hover:-translate-y-0.5 hover:shadow-sm"
+            style="background: var(--surface, #ffffff); border-color: var(--border, #e2e8f0);"
+          >
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--accent, #0f766e);">
+                {item.label}
+              </div>
+              <div class="mt-1 text-sm font-bold leading-snug" style="color: var(--ink, #0f172a);">
+                {item.title}
+              </div>
+              <p class="mt-1 text-xs leading-relaxed" style="color: var(--muted, #64748b);">
+                {item.desc}
+              </p>
+            </div>
+            <div class="mt-3 text-xs font-semibold transition group-hover:translate-x-0.5" style="color: var(--accent, #0f766e);">
+              Open →
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </aside>
+)}

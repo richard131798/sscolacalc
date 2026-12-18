@@ -1,0 +1,327 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PartnerStrip from '../../components/PartnerStrip.astro';
+import MicroFeedbackBar from '../../components/MicroFeedbackBar.astro';
+import { SITE } from '../../config/site';
+import {
+  BENEFIT_TIERS,
+  COLA_CONSTANTS,
+  computeColaBreakdown,
+  type BenefitTierPage,
+} from '../../data/cola';
+
+export function getStaticPaths() {
+  return BENEFIT_TIERS.map((tier, idx) => ({
+    params: { slug: tier.slug },
+    props: {
+      tier,
+      prevTier: idx > 0 ? BENEFIT_TIERS[idx - 1] : null,
+      nextTier: idx < BENEFIT_TIERS.length - 1 ? BENEFIT_TIERS[idx + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  tier: BenefitTierPage;
+  prevTier: BenefitTierPage | null;
+  nextTier: BenefitTierPage | null;
+}
+
+const { tier, prevTier, nextTier } = Astro.props;
+
+const c2025 = computeColaBreakdown({
+  monthlyBenefit: tier.amount,
+  colaPct: COLA_CONSTANTS.cola2025Official,
+  partBMode: '2025_standard',
+  irmaaTier: 0,
+  filingStatus: 'single',
+  otherIncome: 15000,
+});
+
+const c2026 = computeColaBreakdown({
+  monthlyBenefit: tier.amount,
+  colaPct: COLA_CONSTANTS.cola2026Official,
+  partBMode: '2026_standard',
+  irmaaTier: 0,
+  filingStatus: 'single',
+  otherIncome: 15000,
+});
+
+const c2027 = computeColaBreakdown({
+  monthlyBenefit: c2026.newGrossMonthly,
+  colaPct: COLA_CONSTANTS.cola2027Projection,
+  partBMode: '2026_standard',
+  irmaaTier: 0,
+  filingStatus: 'single',
+  otherIncome: 15000,
+});
+
+const cIrmaa1 = computeColaBreakdown({
+  monthlyBenefit: tier.amount,
+  colaPct: COLA_CONSTANTS.cola2026Official,
+  partBMode: '2026_standard',
+  irmaaTier: 1,
+  filingStatus: 'single',
+  otherIncome: 115000,
+});
+
+const pageTitle = `$${tier.amount.toLocaleString()}/Mo Social Security COLA Net | ${SITE.name}`;
+const pageDesc = `Exact 2026 (2.8%) and 2027 (2.6% est.) COLA breakdown for a $${tier.amount.toLocaleString()}/month Social Security benefit after Medicare Part B ($202.90), IRMAA, and taxes.`;
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: `$${tier.amount.toLocaleString()}/Month Social Security COLA & Part B Net Breakdown`,
+  description: pageDesc,
+  author: { '@type': 'Organization', name: SITE.name },
+  publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  datePublished: '2026-01-15',
+  dateModified: '2026-01-15',
+  mainEntityOfPage: `${SITE.url}/benefits/${tier.slug}/`,
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Benefit Tiers', item: `${SITE.url}/benefits/` },
+    { '@type': 'ListItem', position: 3, name: `${tier.label} COLA`, item: `${SITE.url}/benefits/${tier.slug}/` },
+  ],
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: tier.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const partnerSlugs = tier.amount >= 3000 ? ['fidelity-ira', 'turbotax-retire'] : ['chapter-medicare', 'empower-dashboard'];
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  jsonLd={[articleLd, breadcrumbLd, faqLd]}
+>
+  <!-- Hero Summary Band -->
+  <section class="py-8 sm:py-12" style="background:var(--canvas-soft)">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 space-y-5">
+      <nav aria-label="Breadcrumb" class="text-xs font-semibold flex flex-wrap items-center gap-2" style="color:var(--muted)">
+        <a href="/" class="hover:underline">Home</a>
+        <span>/</span>
+        <a href="/benefits/" class="hover:underline">Benefit Tiers</a>
+        <span>/</span>
+        <span style="color:var(--ink)">{tier.label}</span>
+      </nav>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-full px-3 py-1 text-xs font-bold" style="background:var(--accent-pale);color:var(--ink-deep)">
+          {tier.profileTag}
+        </span>
+        <span class="font-mono text-xs" style="color:var(--muted)">
+          2026 Official 2.8% COLA · $202.90 Part B
+        </span>
+      </div>
+
+      <h1 class="wise-display text-3xl sm:text-5xl" style="color:var(--ink)">
+        ${tier.amount.toLocaleString()}/Month Social Security COLA Net Breakdown
+      </h1>
+
+      <p class="text-sm sm:text-base leading-relaxed max-w-3xl" style="color:var(--muted)">
+        {tier.uniqueIntro}
+      </p>
+
+      <!-- Key 4-Metric Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+        <div class="wise-dark-card p-4 space-y-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:#9fe870">Est. Net Monthly Check</div>
+          <div class="font-mono text-2xl font-black text-white">${c2026.estimatedNetMonthlyCheck.toFixed(2)}</div>
+          <div class="text-[11px]" style="color:#c5edab">After $202.90 Part B</div>
+        </div>
+        <div class="ui-card p-4 space-y-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted)">2026 Gross Raise</div>
+          <div class="font-mono text-2xl font-black" style="color:var(--ink)">+${c2026.grossIncreaseMonthly.toFixed(2)}/mo</div>
+          <div class="text-[11px]" style="color:var(--muted)">+${c2026.grossIncreaseAnnual.toFixed(2)}/year gross</div>
+        </div>
+        <div class="ui-card p-4 space-y-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted)">Real Net Gain</div>
+          <div class="font-mono text-2xl font-black" style="color:var(--positive-deep)">+${c2026.netMonthlyGain.toFixed(2)}/mo</div>
+          <div class="text-[11px]" style="color:var(--muted)">{c2026.percentOfRaiseKept}% of raise kept net</div>
+        </div>
+        <div class="ui-card p-4 space-y-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--muted)">2027 Est. Gross (2.6%)</div>
+          <div class="font-mono text-2xl font-black" style="color:var(--ink)">${c2027.newGrossMonthly.toFixed(2)}</div>
+          <div class="text-[11px]" style="color:var(--muted)">+${c2027.grossIncreaseMonthly.toFixed(2)}/mo projected</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <a
+          href={`/?benefit=${tier.amount}&cola=2.8&partb=2026_standard#calculator`}
+          class="ui-btn-primary spring-press px-5 py-3 text-xs sm:text-sm"
+        >
+          Customize ${tier.amount.toLocaleString()}/Mo in Live Calculator →
+        </a>
+        <a href="/benefits/" class="ui-btn-outline px-4 py-3 text-xs sm:text-sm">Compare All 20 Tiers</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Body -->
+  <article class="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-8">
+    <!-- Exact Math Table -->
+    <section class="ui-card p-5 sm:p-7 space-y-4">
+      <h2 class="text-xl font-black tracking-tight" style="color:var(--ink)">
+        Exact COLA Scenario Table for ${tier.amount.toLocaleString()}/Month
+      </h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[600px]">
+          <thead>
+            <tr class="border-b font-mono text-[11px] uppercase" style="border-color:var(--border);color:var(--muted)">
+              <th class="py-2.5 pr-3">Scenario</th>
+              <th class="py-2.5 pr-3">New Gross / Mo</th>
+              <th class="py-2.5 pr-3">Part B / IRMAA</th>
+              <th class="py-2.5 pr-3">Net Deposit / Mo</th>
+              <th class="py-2.5 text-right">Annual Net Check</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color:var(--border)">
+            <tr>
+              <td class="py-3 pr-3 font-bold">2025 Baseline (2.5% COLA · $185 Part B)</td>
+              <td class="py-3 pr-3 font-mono">${c2025.newGrossMonthly.toFixed(2)}</td>
+              <td class="py-3 pr-3 font-mono">&minus;$185.00</td>
+              <td class="py-3 pr-3 font-mono font-bold">${c2025.estimatedNetMonthlyCheck.toFixed(2)}</td>
+              <td class="py-3 text-right font-mono">${c2025.estimatedNetAnnualCheck.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+            </tr>
+            <tr style="background:var(--accent-pale)">
+              <td class="py-3 pr-3 font-extrabold" style="color:var(--ink-deep)">2026 Official (2.8% COLA · $202.90 Part B)</td>
+              <td class="py-3 pr-3 font-mono font-bold" style="color:var(--ink-deep)">${c2026.newGrossMonthly.toFixed(2)}</td>
+              <td class="py-3 pr-3 font-mono" style="color:var(--ink-deep)">&minus;$202.90</td>
+              <td class="py-3 pr-3 font-mono font-black" style="color:var(--ink-deep)">${c2026.estimatedNetMonthlyCheck.toFixed(2)}</td>
+              <td class="py-3 text-right font-mono font-bold" style="color:var(--ink-deep)">${c2026.estimatedNetAnnualCheck.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-3 font-bold">2026 with Tier 1 IRMAA (+$81.20/mo)</td>
+              <td class="py-3 pr-3 font-mono">${cIrmaa1.newGrossMonthly.toFixed(2)}</td>
+              <td class="py-3 pr-3 font-mono" style="color:var(--negative)">&minus;$284.10</td>
+              <td class="py-3 pr-3 font-mono font-bold">${cIrmaa1.estimatedNetMonthlyCheck.toFixed(2)}</td>
+              <td class="py-3 text-right font-mono">${cIrmaa1.estimatedNetAnnualCheck.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-3 font-bold">2027 Projection (2.6% Est. on 2026 Gross)</td>
+              <td class="py-3 pr-3 font-mono">${c2027.newGrossMonthly.toFixed(2)}</td>
+              <td class="py-3 pr-3 font-mono">&minus;$202.90+</td>
+              <td class="py-3 pr-3 font-mono font-bold">${c2027.estimatedNetMonthlyCheck.toFixed(2)}</td>
+              <td class="py-3 text-right font-mono">${c2027.estimatedNetAnnualCheck.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Part B & Hold Harmless + IRMAA / Tax Cliff Analysis -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <section class="ui-card p-6 space-y-2.5">
+        <h2 class="text-lg font-black" style="color:var(--ink)">Medicare Part B &amp; Hold Harmless Impact</h2>
+        <p class="text-sm leading-relaxed" style="color:var(--muted)">{tier.partBAnalysis}</p>
+      </section>
+
+      <section class="ui-card p-6 space-y-2.5">
+        <h2 class="text-lg font-black" style="color:var(--ink)">When to Watch Out for IRMAA &amp; the Tax Cliff</h2>
+        <p class="text-sm leading-relaxed" style="color:var(--muted)">{tier.irmaaAndTaxCliff}</p>
+      </section>
+    </div>
+
+    <!-- Who Should Skip / Walk Away -->
+    <section class="wise-sage-card p-6 space-y-2">
+      <div class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--warning-deep)">
+        Planning Guardrail · ${tier.amount.toLocaleString()}/Month Tier
+      </div>
+      <h2 class="text-lg font-black" style="color:var(--ink)">What to Skip &amp; What Actually Matters at This Level</h2>
+      <p class="text-sm leading-relaxed" style="color:var(--muted)">{tier.skipAdvice}</p>
+    </section>
+
+    <!-- 5-Year Compounding Projection Table -->
+    <section class="ui-card p-6 space-y-4">
+      <h2 class="text-lg font-black" style="color:var(--ink)">
+        5-Year Compounding Projection (2026–2030)
+      </h2>
+      <p class="text-xs" style="color:var(--muted)">
+        Illustrative model assuming a steady 2.8% annual COLA and 5.5% annual Medicare Part B growth. Actual SSA COLA and CMS Part B premiums are announced each October/November.
+      </p>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {c2026.fiveYearProjection.map((yr) => (
+          <div class="wise-sage-card p-3.5 text-center space-y-1">
+            <div class="font-mono text-xs font-extrabold" style="color:var(--muted)">{yr.year}</div>
+            <div class="font-mono text-lg font-black" style="color:var(--ink)">${yr.netMonthly.toFixed(0)}</div>
+            <div class="font-mono text-[11px]" style="color:var(--muted)">Gross ${yr.grossMonthly.toFixed(0)}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Tier FAQs -->
+    <section class="ui-card p-6 space-y-4">
+      <h2 class="text-lg font-black" style="color:var(--ink)">Common Questions for ${tier.amount.toLocaleString()}/Mo Recipients</h2>
+      <div class="space-y-4">
+        {tier.faqs.map((f) => (
+          <div class="space-y-1">
+            <h3 class="text-sm font-extrabold" style="color:var(--ink)">{f.q}</h3>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--muted)">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Adjacent Tier Cross-Links -->
+    <nav aria-label="Adjacent benefit tiers" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {prevTier ? (
+        <a href={`/benefits/${prevTier.slug}/`} class="ui-card spring-press p-4 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase" style="color:var(--muted)">← Lower Tier</div>
+            <div class="font-mono text-base font-black" style="color:var(--ink)">${prevTier.amount.toLocaleString()}/month COLA</div>
+          </div>
+          <span class="text-xs font-bold" style="color:var(--ink-deep)">View →</span>
+        </a>
+      ) : (
+        <a href="/benefits/" class="ui-card spring-press p-4 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase" style="color:var(--muted)">All Tiers</div>
+            <div class="text-base font-black" style="color:var(--ink)">Compare $1,000–$4,800/mo</div>
+          </div>
+          <span class="text-xs font-bold" style="color:var(--ink-deep)">View →</span>
+        </a>
+      )}
+
+      {nextTier ? (
+        <a href={`/benefits/${nextTier.slug}/`} class="ui-card spring-press p-4 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase" style="color:var(--muted)">Next Higher Tier →</div>
+            <div class="font-mono text-base font-black" style="color:var(--ink)">${nextTier.amount.toLocaleString()}/month COLA</div>
+          </div>
+          <span class="text-xs font-bold" style="color:var(--ink-deep)">View →</span>
+        </a>
+      ) : (
+        <a href="/guides/irmaa-brackets-social-security-net-check/" class="ui-card spring-press p-4 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase" style="color:var(--muted)">Max-Bracket Guide →</div>
+            <div class="text-base font-black" style="color:var(--ink)">Medicare IRMAA Cliff Guide</div>
+          </div>
+          <span class="text-xs font-bold" style="color:var(--ink-deep)">Read →</span>
+        </a>
+      )}
+    </nav>
+
+    <PartnerStrip
+      heading={`Recommended Tools for $${tier.amount.toLocaleString()}/Month Retirees`}
+      slugs={partnerSlugs}
+      sourceTag={`tier_${tier.amount}`}
+    />
+    <MicroFeedbackBar label={`$${tier.amount.toLocaleString()}/mo COLA breakdown`} />
+  </article>
+</BaseLayout>

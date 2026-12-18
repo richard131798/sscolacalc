@@ -1,0 +1,104 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const aboutLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `About ${SITE.name}`,
+  url: `${SITE.url}/about/`,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/og-cover.png`,
+    email: SITE.email,
+    description: SITE.description,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'About & Methodology', item: `${SITE.url}/about/` },
+  ],
+};
+---
+
+<BaseLayout
+  title={`About & COLA Methodology | ${SITE.name}`}
+  description="Transparent SSA CPI-W COLA formula, Medicare Part B Hold Harmless Rule whitepaper, Data Honesty Policy, and official disclaimers for SS COLA Calc."
+  jsonLd={[aboutLd, breadcrumbLd]}
+>
+  <section class="py-8 sm:py-12" style="background:var(--canvas-soft)">
+    <div class="mx-auto max-w-4xl px-4 sm:px-6 space-y-4">
+      <nav aria-label="Breadcrumb" class="text-xs font-semibold flex items-center gap-2" style="color:var(--muted)">
+        <a href="/" class="hover:underline">Home</a>
+        <span>/</span>
+        <span style="color:var(--ink)">About &amp; Methodology</span>
+      </nav>
+      <h1 class="wise-display text-3xl sm:text-5xl" style="color:var(--ink)">
+        Methodology &amp; Data Honesty Policy
+      </h1>
+      <p class="text-sm sm:text-base leading-relaxed" style="color:var(--muted)">
+        {SITE.name} is an independent, browser-local Social Security COLA and Medicare Part B net take-home calculator. Every calculation runs directly inside your browser—we never collect, transmit, or store your benefit dollar amount or income on any server.
+      </p>
+    </div>
+  </section>
+
+  <article class="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-6">
+    <!-- 1. Official Disclaimer -->
+    <section class="wise-sage-card p-6 space-y-2 border-l-4" style="border-left-color:var(--ink-deep)">
+      <h2 class="text-lg font-black" style="color:var(--ink)">Independent Tool Disclaimer</h2>
+      <p class="text-sm leading-relaxed" style="color:var(--muted)">
+        <strong>{SITE.name} ({SITE.domain}) is NOT affiliated with, endorsed by, or connected to the Social Security Administration (SSA), the Centers for Medicare &amp; Medicaid Services (CMS), or the Internal Revenue Service (IRS).</strong> All outputs are educational estimates. Always verify your official benefit amount and Medicare withholding on your annual <code class="font-mono">my Social Security</code> COLA notice at <code class="font-mono">ssa.gov</code>.
+      </p>
+    </section>
+
+    <!-- 2. SSA CPI-W COLA Formula -->
+    <section class="ui-card p-6 sm:p-8 space-y-3">
+      <h2 class="text-xl font-black" style="color:var(--ink)">1. SSA CPI-W COLA &amp; Dime-Rounding Formula</h2>
+      <p class="text-sm leading-relaxed" style="color:var(--muted)">
+        Under Section 215(i) of the Social Security Act, the annual COLA equals the percentage increase in the average Bureau of Labor Statistics Consumer Price Index for Urban Wage Earners and Clerical Workers (CPI-W) for the third quarter (July, August, September) over the prior base third quarter, rounded to the nearest 0.1%.
+      </p>
+      <p class="text-sm leading-relaxed" style="color:var(--muted)">
+        In our calculation engine, we multiply your current monthly gross benefit by <code class="font-mono">(1 + COLA% / 100)</code> and round <strong>down</strong> to the nearest dime (<code class="font-mono">$0.10</code>) to mirror SSA’s statutory rounding rule before deducting Medicare Part B premiums.
+      </p>
+    </section>
+
+    <!-- 3. Hold Harmless & IRMAA -->
+    <section class="ui-card p-6 sm:p-8 space-y-3">
+      <h2 class="text-xl font-black" style="color:var(--ink)">2. Hold Harmless Rule &amp; IRMAA Logic</h2>
+      <p class="text-sm leading-relaxed" style="color:var(--muted)">
+        When standard Medicare Part B rises from the prior baseline ($185.00/mo) to $202.90/mo (+$17.90/mo), the Hold Harmless provision caps the Part B dollar increase at your gross COLA dollar raise so your net monthly deposit cannot decrease—provided Part B is deducted from Social Security, you were enrolled the prior year, and you are not subject to IRMAA.
+      </p>
+      <p class="text-sm leading-relaxed" style="color:var(--muted)">
+        If you select any IRMAA tier (Tier 1 through Tier 5), our engine explicitly marks Hold Harmless as <strong>Excluded</strong> and applies the full standard Part B increase plus the monthly IRMAA surcharge ($81.20–$487.00/mo).
+      </p>
+    </section>
+
+    <!-- 4. Data Honesty Policy -->
+    <section class="ui-card p-6 sm:p-8 space-y-3">
+      <h2 class="text-xl font-black" style="color:var(--ink)">3. Data Honesty Policy (Official vs. Projected)</h2>
+      <ul class="space-y-2 text-sm leading-relaxed" style="color:var(--muted)">
+        <li><strong>Official figures are labeled Official:</strong> Historical 2025 (2.5% COLA / $185.00 Part B) and 2026 (2.8% COLA / $202.90 Part B) baselines reflect published SSA/CMS schedules.</li>
+        <li><strong>2027 projections are labeled Projections:</strong> The official 2027 COLA cannot be known until October 2026. Our 2.6% default and 1.0%–5.0% custom slider are strictly user-adjustable planning scenarios.</li>
+        <li><strong>Zero fabricated ratings or testimonials:</strong> We never publish fake star ratings, artificial countdown timers, or paid-placement rankings. Affiliate links are routed through <code class="font-mono">/api/go</code> with clear FTC disclosures.</li>
+      </ul>
+    </section>
+
+    <!-- 5. Changelog & Contact -->
+    <section class="ui-card p-6 sm:p-8 space-y-3">
+      <h2 class="text-xl font-black" style="color:var(--ink)">4. Changelog &amp; Contact</h2>
+      <ul class="space-y-1.5 text-sm font-mono" style="color:var(--muted)">
+        <li><strong>2026-01</strong> — Launched 2026 Official (2.8%) + 2027 Projection (2.6%) net calculator, 20 benefit tier tables ($1,000–$4,800/mo), Hold Harmless &amp; IRS Provisional Income checks, and read-only MCP endpoints.</li>
+      </ul>
+      <p class="text-sm pt-2" style="color:var(--muted)">
+        Spotted a discrepancy or have a methodology question? Email us directly at{' '}
+        <a href={`mailto:${SITE.email}`} class="font-bold underline" style="color:var(--ink-deep)">{SITE.email}</a>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

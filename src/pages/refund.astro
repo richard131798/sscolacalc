@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RefundPolicy from '@mf/core/legal/RefundPolicy.astro';
+import { SITE } from '../config/site';
+const isPaidSite = SITE.monetization === 'paid' || SITE.monetization === 'hybrid';
+---
+<BaseLayout
+  title={isPaidSite ? `Refund Policy | ${SITE.name}` : `Affiliate Disclosure & Policy | ${SITE.name}`}
+  description={
+    isPaidSite
+      ? `Clear 14-day refund and cancellation policy for one-time ${SITE.priceDisplay} purchases on ${SITE.name}.`
+      : `Editorial disclosure and third-party partner information for free calculators and guides on ${SITE.name}.`
+  }
+>
+  <RefundPolicy site={SITE} />
+</BaseLayout>
